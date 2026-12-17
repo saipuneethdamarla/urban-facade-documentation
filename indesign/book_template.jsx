@@ -50,6 +50,14 @@ try {
             var pf = new File(p[5]);
             if (!pf.exists) { log.push("missing image " + p[5]); continue; }
             im.place(pf); im.fit(FitOptions.CONTENT_TO_FRAME);
+          } else if (k === "p") {
+            var pfile = new File(p[5]);
+            if (!pfile.exists) { log.push("missing pdf " + p[5]); continue; }
+            app.pdfPlacePreferences.pageNumber = p[6];
+            try { app.pdfPlacePreferences.pdfCrop = PDFCrop.CROP_MEDIA; } catch (e) {}
+            var pr = sp.rectangles.add({ geometricBounds: [p[2], p[1], p[4], p[3]] });
+            pr.strokeColor = NONE; pr.fillColor = NONE;
+            pr.place(pfile); pr.fit(FitOptions.CONTENT_TO_FRAME);
           } else if (k === "t") {
             var cx = p[1], cy = p[2], w = p[3], h = p[4];
             var t = sp.textFrames.add({ geometricBounds: [cy - h / 2, cx - w / 2, cy + h / 2, cx + w / 2] });

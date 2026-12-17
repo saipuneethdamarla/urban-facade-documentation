@@ -7,13 +7,13 @@
    "id": "a",
    "name": "North side",
    "data": "side_a.json",
-   "elevation_image": null
+   "elevation_image": "elevation_a.png"
   },
   {
    "id": "b",
    "name": "South side",
    "data": "side_b.json",
-   "elevation_image": null
+   "elevation_image": "elevation_b.png"
   }
  ],
  "key_map_image": null,

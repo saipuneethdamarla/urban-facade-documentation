@@ -39,11 +39,7 @@ class Canvas(object):
         self.T(si, x0 + 4, (y0 + y1) / 2.0 - 4, x1 - x0 - 8, 8, label, 8, GREY, False, "c", "m")
 
     def header(self, si, xo, title, sub=None):
-        self.Rc(si, xo, 0, xo + 210, 24, NAVY)
-        self.T(si, xo + 12, 7, 186, 9, title, 15, "#FFFFFF", True, "l", "m")
-        self.Rc(si, xo + 12, 26, xo + 38, 26.8, ORANGE)
-        if sub:
-            self.T(si, xo + 12, 15.5, 186, 6, sub, 7.5, "#D7DCEB")
+        self.T(si, xo + 12, 10, 396 if xo == 0 and "1.3" in title else 186, 9, title, 15, NAVY, True, "l", "m")
 
     def label(self, si, x, y, s, w=186):
         self.T(si, x, y, w, 5, s, 8, NAVY, True, "l", "m")

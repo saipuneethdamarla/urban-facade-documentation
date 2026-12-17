@@ -63,6 +63,10 @@ class Building(object):
         self.shade = _flag(raw.get("shade"))
         self.note = raw.get("note") or ""
         self.estimated = bool(raw.get("estimated", True))
+        self.corner = bool(raw.get("corner", False))
+        self.built = str(raw.get("built")) if raw.get("built") else None   # year label, only if supplied
+        xs = raw.get("x_start_m")
+        self.x_start = float(xs) if xs is not None else None               # optional position along the street
 
 
 class Side(object):
@@ -71,11 +75,22 @@ class Side(object):
         self.name = cfg["name"]
         self.elevation = cfg.get("elevation_image")
         self.colour = colour
-        self.buildings = buildings
+        self.offset = float(cfg.get("offset_m", 0.0))      # where the left end of the elevation sits along the street
+        self.image_order = list(buildings)                  # data-file order = left-to-right in the elevation image
+        self.buildings = sorted(buildings, key=lambda b: b.n)   # charts and strips run by book number
 
     @property
     def total(self):
         return sum(b.width for b in self.buildings)
+
+    def spans(self):
+        """(building, start_m, end_m) measured from the left end of the elevation image."""
+        out, x = [], 0.0
+        for b in self.image_order:
+            a = b.x_start if b.x_start is not None else x
+            out.append((b, a, a + b.width))
+            x = a + b.width
+        return out
 
     def count(self, field, values):
         out = dict((v, [0, 0.0]) for v in values + [NO])

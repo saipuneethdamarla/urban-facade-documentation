@@ -3,6 +3,7 @@ import json
 import os
 
 from . import data as D
+from . import sheets
 from .draw import (Canvas, NAVY, ORANGE, GREY, hstack, legend, table, colchart, strip, nice_max)
 
 M = 12.0  # print margin, mm
@@ -44,6 +45,12 @@ class Project(object):
             raise D.DataError("a project needs between 1 and 4 sides")
         self.sides = [D.load_side(self.dir, s, D.SIDE_COLOURS[i]) for i, s in enumerate(sides_cfg)]
 
+    def raw(self, rel):
+        p = rel if os.path.isabs(rel) else os.path.join(self.dir, rel)
+        if not os.path.exists(p):
+            raise D.DataError("file not found: %s" % p)
+        return p.replace("\\", "/")
+
     def file(self, rel):
         if not rel:
             return None
@@ -58,7 +65,10 @@ def build(project_path):
     P = Project(project_path)
     S = P.sides
     ns = len(S)
-    pages = 9 + 2 * ns
+    use_sheets = ns <= 2 and P.cfg.get("layout", "sheets") == "sheets"
+    rows = sheets.plan_rows(P) if use_sheets else []
+    nsh = len(rows) if use_sheets else ns          # number of 1.3 spreads
+    pages = 9 + 2 * nsh
     spreads = (pages + 1) // 2
     c = Canvas(spreads)
     warnings = []
@@ -75,14 +85,11 @@ def build(project_path):
 
     # ------------------------------------------------------------------ page 1: cover
     si = 1
-    c.Rc(si, 0, 0, 210, 78, NAVY)
-    c.T(si, 14, 12, 182, 5, "FA\u00c7ADE DOCUMENTATION BOOK" + ("  \u00b7  " + P.location.upper() if P.location else ""), 7.5, "#AEB7D3", True)
-    c.T(si, 14, 19, 182, 17, P.title, 36, "#FFFFFF", True)
-    c.T(si, 14, 39, 182, 7, "  \u00b7  ".join(s.name for s in S), 11, "#D7DCEB")
-    c.Rc(si, 14, 50, 40, 51, ORANGE)
-    parts = []
-    for s, n, t in zip(S, nb, totals):
-        parts.append("%s has %d buildings along %.1f m of frontage" % (s.name, n, t))
+    c.T(si, 12, 18, 186, 5, "FA\u00c7ADE DOCUMENTATION BOOK" + ("  \u00b7  " + P.location.upper() if P.location else ""), 7.5, ORANGE, True)
+    c.T(si, 12, 25, 186, 22, P.title, 40, NAVY, True)
+    c.T(si, 12, 50, 186, 8, "  \u00b7  ".join(s.name for s in S) + (" elevations \u00b7 the two opposite frontages" if ns == 2 else " elevation"), 11, "#333333")
+    c.Rc(si, 12, 62, 40, 62.8, ORANGE)
+    parts = ["%s has %d buildings along %.1f m of frontage" % (s.name, n, t) for s, n, t in zip(S, nb, totals)]
     desc = ("%s is documented here as %s. %s. " % (P.title, "one frontage" if ns == 1 else "%d frontages" % ns, "; ".join(parts))
             + "The elevations are the supplied stitched street elevations. "
             "Heights, widths and street-edge distances are estimates unless a value is marked as surveyed. "
@@ -90,40 +97,42 @@ def build(project_path):
             "reported as not observable rather than absent, and nothing is claimed about thermal performance from photographs.")
     if P.cfg.get("notes"):
         desc += "\r" + P.cfg["notes"]
-    c.T(si, 14, 56, 182, 18, "Frontages documented", 8.5, "#D7DCEB", True)
-    c.T(si, 14, 84, 182, 38, desc, 8, "#222222")
-    # side cards
-    cw = (182 - 6 * (ns - 1)) / float(ns)
+    c.T(si, 12, 70, 122, 48, desc, 7.6, "#222222")
+    cw = 62
     for i, (s, n, t) in enumerate(zip(S, nb, totals)):
-        x = 14 + i * (cw + 6)
-        c.Rc(si, x, 124, x + cw, 138, "#F2F4F8", "#D5D9E3", 0.25)
-        c.Rc(si, x, 124, x + 1.6, 138, s.colour)
-        c.T(si, x + 4, 125, cw - 6, 4.5, s.name.upper(), 7, NAVY, True, "l", "m")
-        c.T(si, x + 4, 130, cw - 6, 6, "%d buildings  \u00b7  %.1f m of frontage" % (n, t), 8.5, "#222222", True, "l", "m")
-    # key map
-    c.label(si, 14, 142, "KEY MAP", 60)
+        y = 70 + i * 26
+        c.Rc(si, 136, y, 136 + cw, y + 22, "#F2F4F8", "#D5D9E3", 0.25)
+        c.Rc(si, 136, y, 137.4, y + 22, ORANGE)
+        c.T(si, 140, y + 2, cw - 6, 4, s.name.upper() + " ELEVATION", 6.4, ORANGE, True, "l", "m")
+        c.T(si, 140, y + 8, 18, 11, str(n), 20, NAVY, True, "l", "m")
+        c.T(si, 160, y + 8, cw - 28, 11, "buildings\r%.1f m of frontage" % t, 7, "#333333", False, "l", "m")
     km = P.file(P.cfg.get("key_map_image"))
+    ky = 126
     if km:
         sz = _img_size(km)
-        h = 182 * sz[1] / float(sz[0]) if sz else 55
-        h = min(h, 62)
-        c.Im(si, 14, 148, 14 + (h * sz[0] / float(sz[1]) if sz else 182), 148 + h, km)
-        ky = 148 + h
+        w = 186.0
+        h = w * sz[1] / float(sz[0]) if sz else 110
+        if h > 118:
+            h = 118.0
+            w = h * sz[0] / float(sz[1])
+        c.Im(si, 12, ky, 12 + w, ky + h, km)
+        ky += h
     else:
-        c.Ph(si, 14, 148, 196, 203, "key map \u00b7 to be placed (project.json: key_map_image)")
-        ky = 203
-    # photos
-    photos = P.cfg.get("photos", [])[:4]
-    c.label(si, 14, ky + 4, "FA\u00c7ADES", 60)
-    pw, ph_ = 84, 43
-    for i in range(4):
-        x = 14 + (i % 2) * (pw + 14)
-        y = ky + 10 + (i // 2) * (ph_ + 8)
+        c.label(si, 12, ky - 1, "KEY MAP", 60)
+        c.Ph(si, 12, ky + 5, 198, ky + 105, "key map \u00b7 to be placed (project.json: key_map_image)")
+        ky += 105
+    photos = P.cfg.get("photos", [])[:2]
+    pw = 90.0
+    ph_ = min(46.0, 283 - ky - 10)
+    for i in range(2):
+        x = 12 + i * (pw + 6)
+        y = ky + 4
         if i < len(photos) and photos[i].get("path"):
             c.Im(si, x, y, x + pw, y + ph_, P.file(photos[i]["path"]))
             c.T(si, x, y + ph_ + 0.6, pw, 4, photos[i].get("caption", ""), 6.3, GREY)
         else:
             c.Ph(si, x, y, x + pw, y + ph_, "photograph \u00b7 to be placed")
+    foot(si, 0, "Cover", 1, False)
     # ------------------------------------------------------------------ page 2: site plan
     xo = 210
     c.header(si, xo, "1.1  SITE PLAN")
@@ -150,38 +159,50 @@ def build(project_path):
 
     # ------------------------------------------------------------------ pages 3-4: elevations
     si = 2
-    c.Rc(si, 0, 0, 420, 24, NAVY)
-    c.T(si, 12, 7, 396, 9, "1.2  STREET ELEVATIONS", 15, "#FFFFFF", True, "l", "m")
-    c.Rc(si, 12, 26, 38, 26.8, ORANGE)
-    y = 34
-    avail = 297 - M - 34 - 6 * ns
-    each = avail / float(ns)
-    for s in S:
-        c.T(si, 12, y, 396, 5, s.name.upper() + "  \u00b7  %d buildings  \u00b7  %.1f m" % (len(s.buildings), s.total), 8, NAVY, True, "l", "m")
-        img = P.file(s.elevation)
-        if img:
-            sz = _img_size(img)
-            w, h = 396.0, each - 8
-            if sz:
-                h = min(each - 8, 396.0 * sz[1] / sz[0])
-                w = h * sz[0] / sz[1]
-            c.Im(si, 12, y + 6, 12 + w, y + 6 + h, img)
+    es = P.cfg.get("elevation_spread")
+    if es:
+        path = P.raw(es)
+        if path.lower().endswith(".pdf"):
+            c.add(si, "p", 0, 0, 210, 297, path, 1)
+            c.add(si, "p", 210, 0, 420, 297, path, 2)
         else:
-            c.Ph(si, 12, y + 6, 408, y + each - 2, "%s elevation \u00b7 to be placed (project.json: sides[].elevation_image)" % s.name)
-        y += each + 6
+            sz = _img_size(path)
+            w, h = 396.0, 273.0
+            if sz:
+                h = min(273.0, w * sz[1] / sz[0])
+                w = h * sz[0] / sz[1]
+            c.Im(si, 12, 12, 12 + w, 12 + h, path.replace("\\", "/"))
+    else:
+        c.header(si, 0, "1.2  STREET ELEVATIONS")
+        y = 34
+        avail = 297 - M - 34 - 6 * ns
+        each = avail / float(ns)
+        for s in S:
+            c.T(si, 12, y, 396, 5, s.name.upper() + "  \u00b7  %d buildings  \u00b7  %.1f m" % (len(s.buildings), s.total), 8, NAVY, True, "l", "m")
+            img = P.file(s.elevation)
+            if img:
+                sz = _img_size(img)
+                w, h = 396.0, each - 8
+                if sz:
+                    h = min(each - 8, 396.0 * sz[1] / sz[0])
+                    w = h * sz[0] / sz[1]
+                c.Im(si, 12, y + 6, 12 + w, y + 6 + h, img)
+            else:
+                c.Ph(si, 12, y + 6, 408, y + each - 2, "%s elevation \u00b7 to be placed (project.json: elevation_spread or sides[].elevation_image)" % s.name)
+            y += each + 6
     foot(si, 0, sec["elev"], 3, False)
     foot(si, 210, sec["elev"], 4, True)
 
     # ------------------------------------------------------------------ 1.3 analysis spreads
+    if use_sheets:
+        sheets.draw(P, c, rows, 3, 5, foot, warnings)
     NAME_H, ROW = 24, None
-    rows = [("Name / sign", NAME_H), ("Use", 14), ("Width (m)", 11), ("Height (m)", 11), ("Ground floor", 16),
+    trows_ = [("Name / sign", NAME_H), ("Use", 14), ("Width (m)", 11), ("Height (m)", 11), ("Ground floor", 16),
             ("Street edge", 16), ("Shade / projection", 20), ("Air-conditioning", 13), ("Plants", 13)]
-    for k, s in enumerate(S):
+    for k, s in enumerate(S if not use_sheets else []):
         si = 3 + k
         pg = 5 + 2 * k
-        c.Rc(si, 0, 0, 420, 24, NAVY)
-        c.T(si, 12, 7, 396, 9, "1.3  STREET ANALYSIS  \u00b7  " + s.name.upper(), 15, "#FFFFFF", True, "l", "m")
-        c.Rc(si, 12, 26, 38, 26.8, ORANGE)
+        c.header(si, 0, "1.3  STREET ANALYSIS  \u00b7  " + s.name.upper())
         x0, x1 = 12 + 24, 408.0
         W = x1 - x0
         ey0, ey1 = 32.0, 92.0
@@ -214,7 +235,7 @@ def build(project_path):
             c.T(si, cx, by0, w, 10, str(b.n), 7 if w > 7 else 5.5, "#FFFFFF" if b.use not in ("Parking",) else "#222222", True, "c", "m")
             cx += w
         ty = by0 + 12
-        for label, rh in rows:
+        for label, rh in trows_:
             c.Rc(si, 12, ty, x0 - 1, ty + rh, "#F2F4F8", "#D5D9E3", 0.2)
             c.T(si, 13, ty, x0 - 3, rh, label, 6.4, NAVY, True, "l", "m")
             for b, (ax, bx) in zip(s.buildings, xs):
@@ -231,12 +252,12 @@ def build(project_path):
         foot(si, 210, sec["an"] + "  \u00b7  " + s.name, pg + 1, True)
 
     # ------------------------------------------------------------------ analysis pages 1.4 - 1.7
-    base = 3 + ns
+    base = 3 + nsh
     GT = D.GROUND
     UL = [u for u in D.USES if any(b.use == u for s in S for b in s.buildings)] or ["Other"]
     gtd = [s.count("ground", GT) for s in S]
     usd = [s.count("use", D.USES) for s in S]
-    pn = 5 + 2 * ns
+    pn = 5 + 2 * nsh
 
     def skey(si, x, y):
         for i, s in enumerate(S):
