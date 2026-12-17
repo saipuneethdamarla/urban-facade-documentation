@@ -1,0 +1,12 @@
+# generated output and anything that could be project data
+out/
+*.indd
+*.idlk
+*.pdf
+*.log
+__pycache__/
+*.pyc
+.venv/
+venv/
+# keep real project data out of the repo
+projects/

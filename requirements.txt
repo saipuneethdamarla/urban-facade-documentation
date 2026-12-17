@@ -1,0 +1,4 @@
+# Core build needs only the standard library.
+# Optional: image sizes (Pillow) and PDF elevations (PyMuPDF).
+Pillow>=10
+PyMuPDF>=1.24

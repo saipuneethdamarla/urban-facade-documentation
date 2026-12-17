@@ -1,0 +1,23 @@
+{
+ "title": "Example Street",
+ "location": "Example Town",
+ "notes": "EXAMPLE PROJECT: all values are invented placeholders.",
+ "sides": [
+  {
+   "id": "a",
+   "name": "North side",
+   "data": "side_a.json",
+   "elevation_image": null
+  },
+  {
+   "id": "b",
+   "name": "South side",
+   "data": "side_b.json",
+   "elevation_image": null
+  }
+ ],
+ "key_map_image": null,
+ "site_plan_image": null,
+ "photos": [],
+ "out_dir": "out"
+}

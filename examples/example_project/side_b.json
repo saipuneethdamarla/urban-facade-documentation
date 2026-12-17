@@ -1,0 +1,103 @@
+{
+ "_comment": "EXAMPLE DATA - invented values for testing the tool. Replace with your own observations.",
+ "buildings": [
+  {
+   "n": 1,
+   "name": "Example building 1",
+   "use": "Shophouse",
+   "width_m": 7.2,
+   "height_m": 6.4,
+   "ground_floor": "Recessed",
+   "street_edge_m": 0,
+   "projection": "balcony",
+   "ac": false,
+   "plants": false,
+   "shade": true,
+   "estimated": true
+  },
+  {
+   "n": 2,
+   "name": "Example building 2",
+   "use": "Service",
+   "width_m": 6.3,
+   "height_m": 6.6,
+   "ground_floor": "Recessed",
+   "street_edge_m": 5.5,
+   "projection": null,
+   "ac": false,
+   "plants": false,
+   "shade": false,
+   "estimated": true
+  },
+  {
+   "n": 3,
+   "name": "Example building 3",
+   "use": "Service",
+   "width_m": 8.9,
+   "height_m": null,
+   "ground_floor": "Gate",
+   "street_edge_m": 0.5,
+   "projection": "canopy",
+   "ac": null,
+   "plants": false,
+   "shade": false,
+   "estimated": true
+  },
+  {
+   "n": 4,
+   "name": "Example building 4",
+   "use": "Office",
+   "width_m": 8.3,
+   "height_m": 9.5,
+   "ground_floor": "Gate",
+   "street_edge_m": 0,
+   "projection": "balcony",
+   "ac": true,
+   "plants": false,
+   "shade": false,
+   "estimated": true
+  },
+  {
+   "n": 5,
+   "name": "Example building 5",
+   "use": null,
+   "width_m": 4.0,
+   "height_m": 9.6,
+   "ground_floor": "Gate",
+   "street_edge_m": 0,
+   "projection": "balcony",
+   "ac": false,
+   "plants": false,
+   "shade": true,
+   "estimated": true
+  },
+  {
+   "n": 6,
+   "name": "Example building 6",
+   "use": "Shophouse",
+   "width_m": 6.6,
+   "height_m": 10.3,
+   "ground_floor": "Open",
+   "street_edge_m": 0,
+   "projection": "canopy",
+   "ac": true,
+   "plants": false,
+   "shade": true,
+   "estimated": true
+  },
+  {
+   "n": 7,
+   "name": "Example building 7",
+   "use": "Retail",
+   "width_m": 8.5,
+   "height_m": 9.0,
+   "ground_floor": "Recessed",
+   "street_edge_m": 0,
+   "projection": "balcony",
+   "ac": false,
+   "plants": false,
+   "shade": false,
+   "estimated": true
+  }
+ ]
+}
